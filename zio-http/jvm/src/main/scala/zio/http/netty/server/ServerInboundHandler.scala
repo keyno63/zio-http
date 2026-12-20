@@ -20,6 +20,7 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.LongAdder
 
+import scala.util.chaining._
 import scala.util.control.NonFatal
 
 import zio._
@@ -94,12 +95,17 @@ private[zio] final case class ServerInboundHandler(
             )
             releaseRequest()
           } else {
-            val req  = makeZioRequest(ctx, jReq)
-            val exit = handler(req)
+            val req        = makeZioRequest(ctx, jReq)
+            val exit       = handler(req)
+            // Captured here, on the event loop, while this request's reader is the one in the pipeline. Looking it up when the
+            // response completes would be a race: on a keep-alive connection the next request may have installed its own reader
+            // by then, and discarding its body would break a request that did nothing wrong.
+            val bodyReader = unfinishedBodyReader(ctx)
+            val done       = () => { releaseRequest(); discardRemainingRequestBody(bodyReader) }
             if (attemptImmediateWrite(ctx, req.method, exit)) {
-              releaseRequest()
+              done()
             } else {
-              writeResponse(ctx, runtime, exit, req)(releaseRequest)
+              writeResponse(ctx, runtime, exit, req)(done)
             }
           }
         } finally {
@@ -136,6 +142,30 @@ private[zio] final case class ServerInboundHandler(
             super.exceptionCaught(ctx, t)
         }
     }
+
+  private def unfinishedBodyReader(ctx: ChannelHandlerContext): AsyncBodyReader =
+    ctx.pipeline().get(Names.HttpContentHandler) match {
+      case reader: AsyncBodyReader => reader
+      case _                       => null
+    }
+
+  /**
+   * The response has been handed to the channel; if the body of the request it
+   * answers was never consumed, or only consumed in part, this connection has
+   * stopped reading and would silently drop whatever the client sends next.
+   * Reading is driven by the consumer of the body, and there is no consumer any
+   * more.
+   *
+   * The response may still be queued rather than sent, which is why the reader
+   * takes care to close the connection only behind it; and its body may still
+   * be being written from this very request body, which is why the reader only
+   * takes over when nothing is reading it any more.
+   *
+   * A reader that has seen the last chunk has already removed itself and
+   * ignores this.
+   */
+  private def discardRemainingRequestBody(bodyReader: AsyncBodyReader): Unit =
+    if (bodyReader ne null) bodyReader.discardRemainingBody(config.maxDiscardedRequestBodySize)
 
   private def addAsyncBodyHandler(ctx: ChannelHandlerContext): AsyncBodyReader = {
     val handler = new ServerAsyncBodyHandler(config.requestBodyPreConnectBufferSize)
@@ -330,16 +360,18 @@ private[zio] final case class ServerInboundHandler(
         }
       }
     _                  <- ZIO.attempt {
+      val webSocketConfig = webSocketApp.customConfig.getOrElse(config.webSocketConfig)
       ctx
         .channel()
         .pipeline()
         .addLast(
           new WebSocketServerProtocolHandler(
             NettySocketProtocol
-              .serverBuilder(webSocketApp.customConfig.getOrElse(config.webSocketConfig))
+              .serverBuilder(webSocketConfig)
               .build(),
           ),
         )
+        .pipe(NettySocketProtocol.addFrameAggregator(_, webSocketConfig))
         .addLast(Names.WebSocketHandler, new WebSocketAppHandler(runtime, queue, handshakeCompleted, None))
 
       val jReq = new DefaultFullHttpRequest(
@@ -397,8 +429,13 @@ private[zio] final case class ServerInboundHandler(
     Response.internalServerError(cause.getMessage)
 }
 
+/** Provides the request handler of the Netty server as a layer. */
 object ServerInboundHandler {
 
+  /**
+   * A layer that creates the handler that runs the routes for each request,
+   * from the routes reference and the `Server.Config`.
+   */
   val live: ZLayer[
     RoutesRef & Server.Config,
     Nothing,

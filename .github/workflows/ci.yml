@@ -18,7 +18,8 @@ on:
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   JDK_JAVA_OPTIONS: '-Xms4G -Xmx8G -XX:+UseG1GC -Xss10M -XX:ReservedCodeCacheSize=1G -XX:NonProfiledCodeHeapSize=512m -Dfile.encoding=UTF-8'
-  SBT_OPTS: '-Xms4G -Xmx8G -XX:+UseG1GC -Xss10M -XX:ReservedCodeCacheSize=1G -XX:NonProfiledCodeHeapSize=512m -Dfile.encoding=UTF-8'
+  SBT_OPTS: '-Xms4G -Xmx8G -XX:+UseG1GC -Xss10M -XX:ReservedCodeCacheSize=1G -XX:NonProfiledCodeHeapSize=512m -Dfile.encoding=UTF-8 -Dsbt.override.build.repos=true -Dsbt.repository.config=.github/sbt-repositories'
+  COURSIER_REPOSITORIES: 'https://maven-central.storage-download.googleapis.com/maven2/|https://repo.maven.apache.org/maven2/'
 
 jobs:
   build:
@@ -26,7 +27,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        scala: [2.12.21, 2.13.18, 3.3.7]
+        scala: [2.12.21, 2.13.18, 3.9.0]
         java: [graal_graalvm@25, temurin@17, temurin@25]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -69,6 +70,9 @@ jobs:
       - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - name: Check formatting
         if: matrix.scala == '2.13.18'
@@ -83,6 +87,9 @@ jobs:
       - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - name: Check doc generation
         if: ${{ github.event_name == 'pull_request' }}
@@ -93,6 +100,10 @@ jobs:
         env:
           PUBLISH_SHADED: true
         run: sbt '++ ${{ matrix.scala }}; zioHttpShadedTests/test'
+
+      - name: Build the OpenAPI codegen example
+        if: matrix.scala == '2.13.18'
+        run: cd zio-http-example-openapi-codegen && sbt compile
 
   publish:
     name: Publish Artifacts
@@ -142,10 +153,9 @@ jobs:
       - uses: coursier/setup-action@v3
         with:
           apps: sbt
-
-      - uses: coursier/setup-action@v3
-        with:
-          apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - name: Release
         env:
@@ -183,6 +193,9 @@ jobs:
       - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - name: Setup Java (temurin@25)
         if: matrix.java == 'temurin@25'
@@ -207,9 +220,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - name: Add Scoverage
         id: add_plugin
@@ -239,9 +255,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -258,7 +277,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_CachedDateHeaderBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 CachedDateHeaderBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_CachedDateHeaderBenchmark.txt
 
@@ -277,9 +296,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -296,7 +318,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_ClientBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 ClientBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_ClientBenchmark.txt
 
@@ -315,9 +337,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -334,7 +359,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_CookieDecodeBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 CookieDecodeBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_CookieDecodeBenchmark.txt
 
@@ -353,9 +378,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -372,7 +400,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_DateEncodingBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 DateEncodingBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_DateEncodingBenchmark.txt
 
@@ -391,9 +419,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -410,7 +441,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_EndpointBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 EndpointBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_EndpointBenchmark.txt
 
@@ -429,9 +460,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -448,7 +482,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_FormToQueryBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 FormToQueryBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_FormToQueryBenchmark.txt
 
@@ -467,9 +501,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -486,7 +523,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_HttpCollectEval.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 HttpCollectEval" | grep -e "thrpt" -e "avgt" >> ../Main_HttpCollectEval.txt
 
@@ -505,9 +542,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -524,7 +564,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_HttpCombineEval.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 HttpCombineEval" | grep -e "thrpt" -e "avgt" >> ../Main_HttpCombineEval.txt
 
@@ -543,9 +583,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -562,7 +605,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_HttpNestedFlatMapEval.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 HttpNestedFlatMapEval" | grep -e "thrpt" -e "avgt" >> ../Main_HttpNestedFlatMapEval.txt
 
@@ -581,9 +624,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -600,7 +646,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_HttpRouteTextPerf.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 HttpRouteTextPerf" | grep -e "thrpt" -e "avgt" >> ../Main_HttpRouteTextPerf.txt
 
@@ -619,9 +665,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -638,7 +687,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_MethodLookupBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 MethodLookupBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_MethodLookupBenchmark.txt
 
@@ -657,9 +706,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -676,7 +728,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_ProbeContentTypeBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 ProbeContentTypeBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_ProbeContentTypeBenchmark.txt
 
@@ -695,9 +747,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -714,7 +769,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_QueryEncodingBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 QueryEncodingBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_QueryEncodingBenchmark.txt
 
@@ -733,9 +788,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -752,7 +810,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_RoundtripBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 RoundtripBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_RoundtripBenchmark.txt
 
@@ -771,9 +829,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -790,7 +851,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_RoutesBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 RoutesBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_RoutesBenchmark.txt
 
@@ -809,9 +870,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -828,7 +892,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_SchemeDecodeBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 SchemeDecodeBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_SchemeDecodeBenchmark.txt
 
@@ -847,9 +911,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -866,7 +933,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_ServerInboundHandlerBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 ServerInboundHandlerBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_ServerInboundHandlerBenchmark.txt
 
@@ -885,9 +952,12 @@ jobs:
         java: [temurin@17]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: coursier/setup-action@v1
+      - uses: coursier/setup-action@v3
         with:
           apps: sbt
+          mirrors: |
+            https://repo1.maven.org/maven2=https://maven-central.storage-download.googleapis.com/maven2/
+            https://repo1.maven.org/maven2/=https://maven-central.storage-download.googleapis.com/maven2/
 
       - uses: actions/checkout@v4
         with:
@@ -904,7 +974,7 @@ jobs:
           GITHUB_TOKEN: ${{secrets.ACTIONS_PAT}}
         run: |
           cd zio-http
-          sed -i -e '$aaddSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
+          sed -i -e '$aaddSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.7")' project/plugins.sbt
           cat > Main_UtilBenchmark.txt
           sbt -no-colors -v "zioHttpBenchmarks/jmh:run -i 3 -wi 3 -f1 -t1 UtilBenchmark" | grep -e "thrpt" -e "avgt" >> ../Main_UtilBenchmark.txt
 

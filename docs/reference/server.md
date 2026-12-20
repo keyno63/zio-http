@@ -3,6 +3,8 @@ id: server
 title: Server
 ---
 
+import ThemedImage from '@theme/ThemedImage';
+
 Using the ZIO HTTP Server, we can serve one or more HTTP applications. It provides methods to install HTTP applications into the server. Also it offers a comprehensive `Config` class that allows fine-grained control over server behavior. We can configure settings such as SSL/TLS, address binding, request decompression and response compression, and more.
 
 This section describes, ZIO HTTP Server and different configurations you can provide while creating the Server:
@@ -117,6 +119,17 @@ import utils._
 
 printSource("zio-http-example/src/main/scala/example/HttpsHelloWorld.scala")
 ```
+
+### Generating a Self-Signed Certificate
+
+For tests and local development, `SSLConfig.generate` makes the server use a generated self-signed certificate. It relies on Netty's test-only `netty-pkitesting` module (and BouncyCastle), which zio-http declares as an optional dependency, so add it to your build yourself (`zio-http-testkit` already brings it):
+
+```scala
+// Test certificates for TLS tests (test scope)
+libraryDependencies += "io.netty" % "netty-pkitesting" % "<netty version used by zio-http>" % Test
+```
+
+Without it, TLS connections fail with an error asking for this dependency. Do not use `SSLConfig.generate` in production.
 
 ## Configuring SSL via JKS
 
@@ -323,8 +336,11 @@ Server
 For example, to load the server configuration from the hocon file, we should add the `zio-config-typesafe` dependency to our `build.sbt` file:
 
 ```scala
+// ZIO Config core
 libraryDependencies += "dev.zio" %% "zio-config"          % "<version>"
+// Automatic derivation of config descriptors
 libraryDependencies += "dev.zio" %% "zio-config-magnolia" % "<version>"
+// HOCON and JSON config sources
 libraryDependencies += "dev.zio" %% "zio-config-typesafe" % "<version>"
 ```
 
@@ -610,6 +626,8 @@ object FormFieldStreamingClientExample extends ZIOAppDefault {
 
 The server will log the received form fields as they arrive, and the client will receive the response with the number of bytes received.
 
+For a server that writes uploaded files to disk as they arrive, limits their size, and sends them back as downloads, see [How to Upload and Download Large Files with Streaming](../guides/upload-and-download-large-files.md).
+
 ## Logging on Fatal Errors
 
 When we are writing an API, it is essential to handle expected errors with proper error-handling mechanisms. However, there may be unexpected or fatal errors that can occur during the execution of the server. In such cases, if the `Server.Config#logWarningOnFatalError` is enabled, the server will log the errors at the warning log lever.
@@ -637,6 +655,16 @@ printSource("zio-http-example/src/main/scala/example/ServeOnAnyOpenPort.scala")
 When a ZIO HTTP server is running, it handles incoming requests from clients, processes them, and sends back appropriate responses. In-flight requests are requests that have been received by the server but have not yet been fully processed or responded to. These requests might be in various stages of processing, such as waiting for database queries to complete or for resources to become available.
 
 When we're shutting down the server, it's important to handle these in-flight requests gracefully. ZIO HTTP has a built-in mechanism to allow in-flight requests to finalize before shutting down the server. The default behavior is to wait for 10 seconds for in-flight requests to finalize before shutting down the server. During this time, the server will not accept new requests, but it will continue to process existing requests until they're fully completed.
+
+<ThemedImage
+  alt="Five states from top to bottom. Layer built, not listening yet. After the first install, Port bound, no routes yet. After routes are added, Serving, where routes answer requests and a later install merges routes. When the scope closes, Draining: no new connections, and in-flight requests finish. When in-flight requests reach zero or the timeout passes, 10 seconds by default, Stopped, port closed. Footnotes: a, Server.serve is install and then waits forever, and Server.install returns the port and does not block; b, a route added by a later install wins over an earlier one with the same pattern; c, under sbt, Ctrl+C may skip this sequence."
+  sources={{
+    light: '/img/server-lifecycle-light.svg',
+    dark: '/img/server-lifecycle-dark.svg',
+  }}
+/>
+
+The diagram shows the whole life of a server. The port is not opened when the `Server` layer is built, but when the first `Server.install` (or `Server.serve`) runs. Each later install adds its routes to the running server. When the scope closes, the server stops accepting new connections and waits until the in-flight requests finish or the graceful shutdown timeout passes, whichever comes first.
 
 To change the default graceful shutdown timeout, we can use the `Server.Config#gracefulShutdownTimeout` method. It takes a `Duration` as an argument, and returns a new `Server.Config` with the specified graceful shutdown timeout:
 
@@ -710,8 +738,12 @@ final case class SocketDecoder(
   allowExtensions: Boolean = false,
   closeOnProtocolViolation: Boolean = true,
   withUTF8Validator: Boolean = true,
+  aggregateFragments: Boolean = true,
+  maxMessageLength: Int = 1048576,
 )
 ```
+
+By default, fragmented WebSocket messages (a non-final text or binary frame followed by continuation frames) are aggregated into a single, final `WebSocketFrame.Text` or `WebSocketFrame.Binary` frame before they reach the application. `maxMessageLength` limits the size in bytes of such an aggregated message; if a peer exceeds it, the connection is closed with status 1009 (message too big). Unfragmented frames are limited by `maxFramePayloadLength` instead. Aggregation can be disabled with `aggregateFragments = false`, in which case the application receives the individual fragments. Be aware that the text of a non-final `WebSocketFrame.Text` fragment may then be broken, because a fragment boundary may fall in the middle of a multi-byte UTF-8 character.
 
 ## Netty Configuration
 
@@ -759,6 +791,7 @@ On linux-x86_64 platforms if you decide to use URING channel type then you can d
 
 In SBT you will need to explicitly add the io uiring package to your project's dependencies:
 ```
+// io_uring transport for Netty on Linux
 libraryDependencies += "io.netty" % "netty-transport-native-io_uring" % "x.x.x"
 ```
 

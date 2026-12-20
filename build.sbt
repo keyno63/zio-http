@@ -6,12 +6,35 @@ import scala.concurrent.duration.*
 
 val releaseDrafterVersion = "5"
 
+lazy val generateApiDocs = taskKey[File]("Generate the unified Scaladoc into website/static/api")
+
 // Setting default log level to INFO
 val _ = sys.props += ("ZIOHttpLogLevel" -> Debug.ZIOHttpLogLevel)
 
 // CI Configuration
-ThisBuild / githubWorkflowEnv += ("JDK_JAVA_OPTIONS" -> "-Xms4G -Xmx8G -XX:+UseG1GC -Xss10M -XX:ReservedCodeCacheSize=1G -XX:NonProfiledCodeHeapSize=512m -Dfile.encoding=UTF-8")
-ThisBuild / githubWorkflowEnv += ("SBT_OPTS" -> "-Xms4G -Xmx8G -XX:+UseG1GC -Xss10M -XX:ReservedCodeCacheSize=1G -XX:NonProfiledCodeHeapSize=512m -Dfile.encoding=UTF-8")
+//
+// Maven Central rate-limits our CI (HTTP 429) because the Jmh matrix fans out to
+// ~20 jobs that all resolve dependencies at once. Resolve through Google's Maven
+// Central mirror instead, keeping Maven Central as a fallback for artifacts the
+// mirror does not have.
+//
+// - coursier/setup-action mirrors repo1.maven.org to the Google mirror, which
+//   also covers repositories hardcoded in app descriptors (the failing
+//   `cs install --contrib sbt` lookup).
+// - COURSIER_REPOSITORIES additionally redirects every `cs` invocation, with
+//   the Apache Central host as a fallback.
+// - SBT_OPTS makes sbt use .github/sbt-repositories, which lists the mirror
+//   first and Maven Central (plus Sonatype snapshots) as fallbacks. Maven
+//   Central is the Apache host there so the action-level mirror above cannot
+//   shadow that fallback.
+val ciJvmOptions           =
+  "-Xms4G -Xmx8G -XX:+UseG1GC -Xss10M -XX:ReservedCodeCacheSize=1G -XX:NonProfiledCodeHeapSize=512m -Dfile.encoding=UTF-8"
+val sbtRepositoriesOptions =
+  "-Dsbt.override.build.repos=true -Dsbt.repository.config=.github/sbt-repositories"
+
+ThisBuild / githubWorkflowEnv += ("JDK_JAVA_OPTIONS"      -> ciJvmOptions)
+ThisBuild / githubWorkflowEnv += ("SBT_OPTS"              -> s"$ciJvmOptions $sbtRepositoriesOptions")
+ThisBuild / githubWorkflowEnv += ("COURSIER_REPOSITORIES" -> s"$MavenCentralMirror|$MavenCentralFallback")
 
 ThisBuild / resolvers += Resolver.sonatypeCentralSnapshots
 ThisBuild / libraryDependencySchemes += "dev.zio" %% "zio-json" % VersionScheme.Always
@@ -29,12 +52,6 @@ ThisBuild / githubWorkflowPREventTypes   := Seq(
   PREventType.Edited,
   PREventType.Labeled,
 )
-
-val coursierSetup =
-  WorkflowStep.Use(
-    UseRef.Public("coursier", "setup-action", "v3"),
-    params = Map("apps" -> "sbt"),
-  )
 
 ThisBuild / githubWorkflowAddedJobs :=
   Seq(
@@ -56,14 +73,13 @@ ThisBuild / githubWorkflowAddedJobs :=
 // made the release fragile: re-running the publish job discards the previous
 // attempt's artifacts, so the download then fails and the release cannot be
 // retried without re-running the whole matrix.
-ThisBuild / githubWorkflowArtifactUpload  := false
+ThisBuild / githubWorkflowArtifactUpload := false
 
 ThisBuild / githubWorkflowTargetTags ++= Seq("v*")
 ThisBuild / githubWorkflowPublishTargetBranches += RefPredicate.StartsWith(Ref.Tag("v"))
 ThisBuild / githubWorkflowPublishPreamble := Seq(coursierSetup)
 ThisBuild / githubWorkflowPublish         :=
   Seq(
-    WorkflowStep.Use(UseRef.Public("coursier", "setup-action", "v3"), Map("apps" -> "sbt")),
     WorkflowStep.Sbt(
       List("ci-release"),
       name = Some("Release"),
@@ -124,7 +140,12 @@ ThisBuild / githubWorkflowBuildPostamble :=
           env = Map(Shading.env.PUBLISH_SHADED -> "true"),
         ),
       ),
-    ).steps
+    ).steps :+
+    WorkflowStep.Run(
+      name = Some("Build the OpenAPI codegen example"),
+      commands = List("cd zio-http-example-openapi-codegen && sbt compile"),
+      cond = Some(s"matrix.scala == '$Scala213'"),
+    )
 
 inThisBuild(
   List(
@@ -148,6 +169,8 @@ lazy val exampleProjects: Seq[ProjectReference] =
       zioHttpExampleJwtBearerRefreshTokenAuth,
       zioHttpExampleOauthBearerTokenAuth,
       zioHttpExampleWebauthn,
+      zioHttpExampleRestApiTutorial,
+      zioHttpExampleProtobufEndpoints,
     )
 
 lazy val aggregatedProjects: Seq[ProjectReference] =
@@ -194,8 +217,7 @@ lazy val zioHttp = crossProject(JSPlatform, JVMPlatform)
   .settings(Shading.shadingSettings())
   .settings(
     autoCompilerPlugins := true,
-    libraryDependencies += unroll,
-    addCompilerPlugin("com.lihaoyi" %% "unroll-plugin" % "0.1.12"),
+    addCompilerPlugin("com.lihaoyi" %% "unroll-plugin" % "0.2.0"),
   )
   .settings(
     libraryDependencies ++= {
@@ -207,6 +229,7 @@ lazy val zioHttp = crossProject(JSPlatform, JVMPlatform)
     },
   )
   .jvmSettings(
+    libraryDependencies += unroll,
     testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
     libraryDependencies ++= Seq(
       `zio`,
@@ -217,7 +240,11 @@ lazy val zioHttp = crossProject(JSPlatform, JVMPlatform)
       `zio-test`,
       `zio-test-sbt`,
       `scala-compat-collection`,
-    ) ++ netty,
+    ) ++ netty ++ {
+      // The shaded artifact renames the `netty-pkitesting` classes, so it has to bundle them: sbt-shading only bundles
+      // dependencies of the `compile` configuration, which excludes `Optional` ones.
+      if (Shading.shadingEnabled) pkiTesting else pkiTesting.map(_ % Optional)
+    },
   )
   .jvmSettings(MimaSettings.mimaSettings(failOnProblem = true))
   .jsSettings(
@@ -286,12 +313,12 @@ lazy val zioHttpBenchmarks = (project in file("zio-http-benchmarks"))
   .settings(
     libraryDependencies ++= Seq(
 //      "com.softwaremill.sttp.tapir" %% "tapir-akka-http-server" % "1.1.0",
-      "com.softwaremill.sttp.tapir"   %% "tapir-http4s-server" % "1.13.31",
-      "com.softwaremill.sttp.tapir"   %% "tapir-json-circe"    % "1.13.31",
+      "com.softwaremill.sttp.tapir"   %% "tapir-http4s-server" % "1.14.5",
+      "com.softwaremill.sttp.tapir"   %% "tapir-json-circe"    % "1.14.5",
       "com.softwaremill.sttp.client3" %% "core"                % "3.11.0",
 //      "dev.zio"                     %% "zio-interop-cats"    % "3.3.0",
-      "org.slf4j"                      % "slf4j-api"           % "2.0.19",
-      "org.slf4j"                      % "slf4j-simple"        % "2.0.19",
+      "org.slf4j"                      % "slf4j-api"           % "2.0.20",
+      "org.slf4j"                      % "slf4j-simple"        % "2.0.20",
     ),
   )
   .dependsOn(zioHttpJVM)
@@ -359,8 +386,8 @@ lazy val zioHttpMetrics = (project in file("zio-http-metrics"))
     stdSettings("zio-http-metrics"),
     publishSetting(true),
     libraryDependencies ++= Seq(
-      "dev.zio" %% "zio-metrics-connectors"            % "2.5.8",
-      "dev.zio" %% "zio-metrics-connectors-prometheus" % "2.5.8",
+      "dev.zio" %% "zio-metrics-connectors"            % "2.6.0",
+      "dev.zio" %% "zio-metrics-connectors-prometheus" % "2.6.0",
       `zio-test`,
       `zio-test-sbt`,
     ),
@@ -385,11 +412,11 @@ lazy val zioHttpExample = (project in file("zio-http-example"))
       `zio-config`,
       `zio-config-magnolia`,
       `zio-config-typesafe`,
-      "dev.zio" %% "zio-metrics-connectors"            % "2.5.8",
-      "dev.zio" %% "zio-metrics-connectors-prometheus" % "2.5.8",
+      "dev.zio" %% "zio-metrics-connectors"            % "2.6.0",
+      "dev.zio" %% "zio-metrics-connectors-prometheus" % "2.6.0",
     ),
   )
-  .dependsOn(zioHttpJVM, zioHttpCli, zioHttpGen, zioHttpDatastarSdk)
+  .dependsOn(zioHttpJVM, zioHttpCli, zioHttpGen, zioHttpDatastarSdk, zioHttpHtmx, zioHttpMetrics, zioHttpStomp)
 
 lazy val zioHttpExampleDatastarChat = (project in file("zio-http-example-datastar-chat"))
   .disablePlugins(ScalafixPlugin)
@@ -441,9 +468,9 @@ lazy val sbtZioHttpGrpc = (project in file("sbt-zio-http-grpc"))
   .settings(publishSetting(true))
   .settings(
     libraryDependencies ++= Seq(
-      "com.thesamet.scalapb" %% "compilerplugin"  % "0.11.20",
-      "com.thesamet.scalapb" %% "scalapb-runtime" % "0.11.20" % "protobuf",
-      "com.google.protobuf"   % "protobuf-java"   % "4.36.1"  % "protobuf",
+      "com.thesamet.scalapb" %% "compilerplugin"  % "0.11.21",
+      "com.thesamet.scalapb" %% "scalapb-runtime" % "0.11.21" % "protobuf",
+      "com.google.protobuf"   % "protobuf-java"   % "4.37.1"  % "protobuf",
     ),
   )
   .settings(
@@ -467,8 +494,8 @@ lazy val sbtZioHttpGrpcTests = (project in file("sbt-zio-http-grpc-tests"))
     libraryDependencies ++= Seq(
       `zio-test-sbt`,
       `zio-test`,
-      "com.google.protobuf"   % "protobuf-java"   % "4.36.1"  % "protobuf",
-      "com.thesamet.scalapb" %% "scalapb-runtime" % "0.11.20" % "protobuf",
+      "com.google.protobuf"   % "protobuf-java"   % "4.37.1"  % "protobuf",
+      "com.thesamet.scalapb" %% "scalapb-runtime" % "0.11.21" % "protobuf",
     ),
     Compile / run / fork := true,
     testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
@@ -492,7 +519,7 @@ lazy val zioHttpTestkit = (project in file("zio-http-testkit"))
   .settings(Shading.shadingSettings())
   .settings(
     testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
-    libraryDependencies ++= netty ++ Seq(
+    libraryDependencies ++= netty ++ pkiTesting ++ Seq(
       `zio`,
       "dev.zio" %% "zio-test" % ZioVersion,
       `zio-test-sbt`,
@@ -508,34 +535,143 @@ lazy val docs = project
     excludeDependencies += "com.github.plokhotnyuk.jsoniter-scala" % "jsoniter-scala-core_2.13",
   )
   .settings(
-    fork                                       := false,
-    moduleName                                 := "zio-http-docs",
+    fork       := false,
+    moduleName := "zio-http-docs",
     scalacOptions -= "-Yno-imports",
     scalacOptions -= "-Xfatal-warnings",
+    scalacOptions -= "-Werror", // the Scala 3 spelling of the above
     projectName                                := "ZIO HTTP",
     mainModuleName                             := (zioHttpJVM / moduleName).value,
-    projectStage                               := ProjectStage.Development,
-    ScalaUnidoc / unidoc / unidocProjectFilter := inProjects(zioHttpJVM),
+    projectStage                               := ProjectStage.ProductionReady,
+    badgeArtifactId                            := s"${mainModuleName.value}_3",
+    readmeBanner                               := {
+      val logoBase = "https://raw.githubusercontent.com/zio/zio-http/main/brand/logo"
+      // <picture> lets GitHub swap the lockup per theme: the wordmark is near-black ink, which
+      // would be invisible on GitHub's dark canvas without the on-dark variant.
+      s"""|
+          |<picture>
+          |  <source media="(prefers-color-scheme: dark)" srcset="$logoBase/zio-http-logo-on-dark.svg">
+          |  <img alt="ZIO HTTP" src="$logoBase/zio-http-logo.svg" width="520">
+          |</picture>
+          |""".stripMargin
+    },
+    // The API reference served at /api on the website: one unified Scaladoc for every published
+    // library module (the JVM side of zio-http, since JVM and JS share the public API). A new
+    // published module must be added here too. The sbt-zio-http-grpc plugin is Scala 2.12 only.
+    ScalaUnidoc / unidoc / unidocProjectFilter := inProjects(
+      zioHttpJVM,
+      zioHttpTestkit,
+      zioHttpCli,
+      zioHttpGen,
+      zioHttpDatastarSdk,
+      zioHttpHtmx,
+      zioHttpStomp,
+      zioHttpMetrics,
+    ),
+    // Scala 3 Scaladoc options: the API reference is built on Scala 3 (`sbt apiDocs`). CI's
+    // "Check doc generation" runs `sbt ++2.13 doc`, which reaches this unidoc too, and Scala 2's
+    // Scaladoc rejects them ("bad option: '-project'").
+    ScalaUnidoc / unidoc / scalacOptions ++= {
+      val root     = (ThisBuild / baseDirectory).value
+      val revision = scala.util.Try("git rev-parse HEAD".!!.trim).getOrElse("main")
+      if (!scalaVersion.value.startsWith("3.")) Seq.empty
+      else
+        Seq(
+          "-project",
+          "ZIO HTTP",
+          "-project-version",
+          version.value,
+          "-sourceroot",
+          root.getAbsolutePath,
+          s"-source-links:github://zio/zio-http/$revision",
+          "-social-links:github::https://github.com/zio/zio-http",
+          // Load the side menu from one JS file: inlined, it repeats the whole package tree on every
+          // page and the site grows many times larger.
+          "-dynamic-side-menu",
+        )
+    },
+    // sbt-api-mappings (via zio-sbt-website) maps every module to its javadoc.io page, so links
+    // between documented types would leave the site for javadoc.io, which has no page for a
+    // snapshot. Every zio-http module is documented here, so drop its mappings; other libraries
+    // keep theirs.
+    ScalaUnidoc / unidoc / apiMappings ~= (_.filterNot { case (_, url) =>
+      url.toString.startsWith("https://javadoc.io/page/dev.zio/zio-http")
+    }),
+    // Copies the unified Scaladoc into website/static/api, so `yarn build` publishes it at /api.
+    // The website skin (website/scripts/theme-api.mjs) targets Scaladoc 3's output, so run it on
+    // Scala 3: `sbt apiDocs` (aliases.sbt) is `++3.x docs/generateApiDocs`.
+    generateApiDocs                            := {
+      if (!scalaVersion.value.startsWith("3."))
+        sys.error(s"generateApiDocs needs Scala 3 (got ${scalaVersion.value}); run `sbt apiDocs` instead")
+      val apiDir      = (ThisBuild / baseDirectory).value / "website" / "static" / "api"
+      val docDir      = (ScalaUnidoc / doc).value
+      IO.delete(apiDir)
+      IO.copyDirectory(docDir, apiDir)
+      // Scaladoc bugs in scripts/ux.js break navigation; patch them in place.
+      // Each patch fails the task once its target text is gone, so a Scaladoc upgrade that fixes
+      // (or rewrites) the script gets the patch reviewed instead of silently skipped.
+      val uxJsPatches = Seq(
+        // The dynamic side menu interpolates `baseUrl`, an array of path segments, straight into its
+        // links, so JavaScript joins it with commas: under /api every menu link becomes
+        // ",api/zio/http.html", which resolves against the current page and 404s. (At a site root
+        // the array is [""] and the bug is invisible.) Join it with "/".
+        "return `${baseUrl}/${loc.join(\"/\")}.html`;"                                   ->
+          "return `${baseUrl.join(\"/\")}/${loc.join(\"/\")}.html`;",
+        // Same-origin link clicks are loaded in place with jQuery's `$.get`, and jQuery comes from
+        // code.jquery.com: when it fails to load, the click handler calls preventDefault and then
+        // throws "$ is not defined", so no link navigates. Use fetch, and fall back to a normal page
+        // load if the request fails (the never-settling promise keeps the in-place load from
+        // running then).
+        "$.get(href, function (data) {"                                                  ->
+          ("fetch(href).then((r) => (r.ok ? r.text() : Promise.reject(r)))" +
+            ".catch(() => { window.location.href = href; return new Promise(() => {}); })" +
+            ".then(function (data) {"),
+        // Back and Forward restore the page content but not the dynamic side menu, which keeps
+        // highlighting the page you left. Update it the way a link click does.
+        "  loadPageState(document, e.state);\n"                                          ->
+          ("  const oldLoc = getRawLoc();\n" +
+            "  loadPageState(document, e.state);\n" +
+            "  if (dynamicSideMenu && updateMenu) updateMenu(oldLoc, getRawLoc());\n"),
+        // A URL naming a section (#attributes) rather than a member expands it with the member's
+        // toggle button, which a section does not have, so the page setup throws there and skips
+        // the rest (code highlighting included). Toggle the button only when there is one.
+        "btn.classList.toggle(\"expand\");\n        btn.classList.toggle(\"expanded\");" ->
+          "btn?.classList.toggle(\"expand\");\n        btn?.classList.toggle(\"expanded\");",
+      )
+      val uxJs        = apiDir / "scripts" / "ux.js"
+      val patchedUxJs = uxJsPatches.foldLeft(IO.read(uxJs)) { case (src, (broken, fixed)) =>
+        if (!src.contains(broken))
+          sys.error(s"$uxJs no longer contains `$broken`: check whether Scaladoc fixed it and drop this patch")
+        src.replace(broken, fixed)
+      }
+      IO.write(uxJs, patchedUxJs)
+      Keys.streams.value.log.info(s"Copied the API docs from $docDir to $apiDir")
+      apiDir
+    },
     ciWorkflowName                             := "Continuous Integration",
     testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
     libraryDependencies ++= Seq(
       `jwt-core`,
       "dev.zio" %% "zio-test" % ZioVersion,
+      `zio-json-yaml`,
       `zio-config`,
       `zio-config-magnolia`,
       `zio-config-typesafe`,
+      h2,
     ),
     publish / skip                             := true,
     mdocOut                                    := file("website/docs"),
     mdocVariables ++= Map(
       "ZIO_VERSION"        -> ZioVersion,
+      "SCALA3_VERSION"     -> Scala3,
       "ZIO_SCHEMA_VERSION" -> ZioSchemaVersion,
       "ZIO_CONFIG_VERSION" -> ZioConfigVersion,
       "ZIO_JSON_VERSION"   -> ZioJsonVersion,
       "JWT_CORE_VERSION"   -> JwtCoreVersion,
+      "H2_VERSION"         -> H2Version,
     ),
   )
-  .dependsOn(zioHttpJVM, zioHttpGen, zioHttpDatastarSdk)
+  .dependsOn(zioHttpJVM, zioHttpGen, zioHttpCli, zioHttpDatastarSdk, zioHttpHtmx, zioHttpMetrics, zioHttpStomp)
   .enablePlugins(WebsitePlugin)
   .dependsOn(zioHttpTestkit)
 
@@ -567,3 +703,14 @@ lazy val zioHttpExampleOauthBearerTokenAuth =
 
 lazy val zioHttpExampleWebauthn =
   RootProject(file("zio-http-example-webauthn"))
+
+lazy val zioHttpExampleRestApiTutorial =
+  RootProject(file("zio-http-example-rest-api-tutorial"))
+
+lazy val zioHttpExampleProtobufEndpoints =
+  RootProject(file("zio-http-example-protobuf-endpoints"))
+
+// zio-http-example-openapi-codegen is not a RootProject of this build. Its
+// project/plugins.sbt puts zio-http-gen on the sbt classpath, and inside this
+// build zio-sbt-website's older zio-json would shadow the one zio-http-gen
+// needs. CI builds it on its own (see githubWorkflowBuildPostamble).

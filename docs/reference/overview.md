@@ -3,16 +3,28 @@ id: overview
 title: Overview
 ---
 
+import ThemedImage from '@theme/ThemedImage';
+
 ZIO HTTP offers an expressive API for creating HTTP applications. It uses a domain-specific language (DSL) to define routes and handlers. Both server and client are designed in terms of **HTTP as a function**, so they are functions from `Request` to `Response`.
 
 ## Core Concepts
 
 ZIO HTTP has powerful functional domains that help in creating, modifying, and composing apps easily. Let's take a look at the core domain:
 
-- `Routes` - A collection of `Route`s. If the error type of the routes is `Response`, then they can be served.
+- `Routes` - A collection of `Route`s. If the error type of the routes is `Response` or `Nothing`, then they can be served.
 - `Route` - A single route that can be matched against an HTTP `Request` and produce a `Response`. It comprises a `RoutePattern` and a `Handler`:
   1. `RoutePattern` - A pattern that can be matched against an HTTP `Request`. It is a combination of `Method` and `PathCodec` which can be used to match the `Method` and `Path` of the `Request`.
   2. `Handler` - A function that can convert a `Request` into a `Response`.
+
+<ThemedImage
+  alt="A tree of five types. Routes[Env, Err], a collection, has many Route. Each Route has a RoutePattern, which says what to match, and a Handler, which says what to run. The RoutePattern has a Method, such as GET or POST, and a PathCodec for the path. Footnotes: a, Routes can be served only when Err is Response or Nothing; b, Method.GET / greet is a RoutePattern: a Method and a PathCodec for the path; c, in a route, the Handler turns a Request into a Response."
+  sources={{
+    light: '/img/routes-core-domain-light.svg',
+    dark: '/img/routes-core-domain-dark.svg',
+  }}
+/>
+
+Each arrow reads "has a": a `Routes` has many `Route`s, and each `Route` has a `RoutePattern` that decides which requests it accepts and a `Handler` that produces the `Response`. The `RoutePattern` in turn is made of a `Method` and a `PathCodec`.
 
 Let's see each of these concepts inside a simple example:
 
@@ -57,7 +69,7 @@ object ExampleServer extends ZIOAppDefault {
 }
 ```
 
-### 1.Routes 
+### 1. Routes
 
 The `Routes` is a collection of `Route` values. It can be created using its default constructor:
 
@@ -76,7 +88,7 @@ val routes: Routes[Any, Response] =
     .handleError(e => Response.internalServerError(e.getMessage))
 ```
 
-The `Handler` and `Route` can be transformed to `Routes` by the `.toRoutes` method. To serve the routes, all errors should be handled by converting them into a `Response` using for example the `.handleError` method.
+A `Handler` or a `Route` can be turned into `Routes` with `Handler#toRoutes` or `Route#toRoutes`. To serve the routes, all errors should be handled by converting them into a `Response` using for example the `Routes#handleError` method.
 
 For handling routes, ZIO HTTP has a [`Routes`](routing/routes.md) value, which allows us to aggregate a collection of individual routes. Behind the scenes, ZIO HTTP builds an efficient prefix-tree whenever needed to optimize dispatch.
 
@@ -170,9 +182,9 @@ Finally, we should provide the required services to the server using the `provid
 
 ## WebSocket Connection
 
-To handle WebSocket connections, we can use `Handler.webSocket` to create a socket app. To create a socket app, we need to create a socket that accepts `WebSocketChannel` and produces `ZIO`. Finally, we need to convert socketApp to `Response` using `toResponse`, so that we can run it like any other HTTP app.
+To handle WebSocket connections, we can use `Handler.webSocket` to create a socket app. To create a socket app, we need to create a socket that accepts `WebSocketChannel` and produces `ZIO`. Finally, we need to convert the socket app to a `Response` using `WebSocketApp#toResponse`, so that we can run it like any other HTTP app.
 
-The below example shows a simple socket app, which sends `WebsSocketTextFrame` "BAR" on receiving `WebsSocketTextFrame` "FOO":
+The below example shows a simple socket app, which sends the text frame "BAR" (`WebSocketFrame.Text`) on receiving the text frame "FOO":
 
 ```scala mdoc:silent:reset
 import zio.http._
@@ -192,7 +204,7 @@ val socket =
 val routes = 
   Routes(
     Method.GET / "greet" / string("name") -> handler { (name: String, req: Request) => 
-      Response.text(s"Greetings {$name}!")
+      Response.text(s"Greetings $name!")
     },
     Method.GET / "ws" -> handler(socket.toResponse)
   )
@@ -206,7 +218,7 @@ As we have seen how to create HTTP apps, the only thing left is to run an HTTP s
 
 ZIO HTTP provides a way to set configurations for our server. The server can be configured according to the leak detection level, request size, address etc.
 
-To launch our app, we need to start the server on a port. The below example shows a simple HTTP app that responds with empty content and a `200` status code, deployed on port `8090` using `Server.start`:
+To launch our app, we need to start the server on a port. The below example shows a simple HTTP app that responds with empty content and a `200` status code, deployed on port `8090` using `Server.serve`:
 
 ```scala mdoc:silent:reset
 import zio.http._
@@ -243,4 +255,4 @@ object ClientExample extends ZIOAppDefault {
 }
 ```
 
-In the above example, we obtained the `Client` service from the environment and sent a `GET` request to the server. Finally, to run the client app, we provided the default `Client` and `Scope` services to the app. For more information about the client, see the [Client](client.md) page.
+In the above example, we obtained the `Client` service from the environment and sent a `GET` request to the server. Finally, to run the client app, we provided the default `Client` layer. `ZClient#batched` reads the whole response body before it returns, so no `Scope` is needed. For more information about the client, see the [Client](client.md) page.

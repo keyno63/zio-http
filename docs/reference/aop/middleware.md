@@ -3,6 +3,8 @@ id: middleware
 title: Middleware
 ---
 
+import ThemedImage from '@theme/ThemedImage';
+
 A middleware helps in addressing common crosscutting concerns without duplicating boilerplate code.
 
 ## Definition
@@ -19,11 +21,13 @@ This abstraction allows middleware to engage with the `Routes` environment, and 
 
 The diagram below illustrates how `Middleware` works:
 
-<div style={{textAlign: 'center', margin: '10px'}}>
-
-![Middleware Diagram](middleware.svg)
-
-</div>
+<ThemedImage
+  alt="A request goes into the middleware and from there to the route, routes or handler. The response comes back from the route, routes or handler through the middleware to the caller. Every request and every response passes through the middleware."
+  sources={{
+    light: '/img/middleware-wrapper-light.svg',
+    dark: '/img/middleware-wrapper-dark.svg',
+  }}
+/>
 
 ## Usage
 
@@ -52,6 +56,16 @@ val resultApp = routes @@ f1 @@ f2 @@ f3
 
 In the above code, when a new request comes in, it will first go through the `f3`'s incoming handler, then `f2`, then `f1`, and finally the `routes`, when the response is going out, it will go through the `f1`'s outgoing handler, then `f2`, then `f3`, and finally will be sent out. So **the order of the middlewares matters** and if we change the order of the middlewares, the application's behavior may change.
 
+<ThemedImage
+  alt="Three nested layers around the route handler: f3, attached last, is the outermost layer, f2 is inside it, and f1, attached first, is the innermost. The request goes in through f3, f2 and f1 to the route handler, and the response comes back out through f1, f2 and f3."
+  sources={{
+    light: '/img/middleware-order-light.svg',
+    dark: '/img/middleware-order-dark.svg',
+  }}
+/>
+
+In `routes @@ f1 @@ f2 @@ f3` the last middleware attached is the outermost layer: it runs first on the request and last on the response.
+
 ## Composing Middlewares
 
 Middleware can be combined using the `++` operator:
@@ -60,11 +74,13 @@ Middleware can be combined using the `++` operator:
 routes @@ (f1 ++ f2 ++ f3)
 ```
 
-The `f1 ++ f2 ++ f3` applies from left to right with `f1` first followed by others, like this:
+The `++` operator puts its left operand outside its right one, so `f1` is the outermost layer: it runs first on the request and last on the response. The composed middleware applies to the routes like this:
 
 ```scala
-f3(f2(f1(routes)))
+f1(f2(f3(routes)))
 ```
+
+This is the reverse of `routes @@ f1 @@ f2 @@ f3`, which is `f3(f2(f1(routes)))`.
 
 ## Motivation
 
@@ -264,13 +280,16 @@ In the following example, we are going to serve two HTTP apps. One app is a back
 In this example we used the Prometheus connector, so we need to add the following dependencies to the `build.sbt` file:
 
 ```scala
-libraryDependencies ++= Seq(
-  "dev.zio" %% "zio-metrics-connectors"            % "2.3.1",
-  "dev.zio" %% "zio-metrics-connectors-prometheus" % "2.3.1"
-)
+// ZIO Metrics connectors core
+libraryDependencies += "dev.zio" %% "zio-metrics-connectors"            % "2.3.1"
+
+// Prometheus connector for ZIO Metrics
+libraryDependencies += "dev.zio" %% "zio-metrics-connectors-prometheus" % "2.3.1"
 ```
 
 To integrate with other metrics systems, please refer to the [ZIO Metrics Connectors](https://zio.dev/zio-metrics-connectors/) documentation.
+
+The `zio-http-metrics` module wraps this middleware, the `/metrics` route, and the Prometheus layers into one call; see [How to Expose Prometheus Metrics](../../guides/expose-prometheus-metrics.md).
 
 ```scala mdoc:passthrough
 import utils._
@@ -332,6 +351,8 @@ Now, if we call one of the routes with the `X-Correlation-ID` header, we should 
 timestamp=2024-04-12T08:16:26.034894Z level=INFO thread=#zio-fiber-44 message="Http request served" location=example.HelloWorldWithLogging.backend file=HelloWorldWithLogging.scala line=20 method=GET correlation-id=34fab1bb-eeca-4b4f-975d-12f18e94f2e7 duration_ms=77 url=/json response_size=27 status_code=200 request_size=0
 ```
 
+[How to Log HTTP Requests and Add Log Annotations](../../guides/log-http-requests.md) combines request logging, log annotations, and `Middleware.tracing` on one server.
+
 ### Serving Static Files Middleware
 
 With the `Middleware.serveDirectory` and `Middleware.serveResources` middlewares, we can serve static files from a directory or resource directory in the classpath:
@@ -342,6 +363,8 @@ import utils._
 
 printSource("zio-http-example/src/main/scala/example/StaticFiles.scala")
 ```
+
+Both middlewares send `ETag` and `Last-Modified` headers but no `Cache-Control`. [How to Serve Static Files with Caching Headers](../../guides/serve-static-files-with-caching-headers.md) serves a single-page app with them, sets `Cache-Control` by path, and answers `If-None-Match` with `304 Not Modified`.
 
 ### Ensure Header Middleware
 

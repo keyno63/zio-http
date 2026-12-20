@@ -28,6 +28,7 @@ package object netty {
     val HttpKeepAliveHandler           = "HTTP_KEEPALIVE"
     val FlowControlHandler             = "FLOW_CONTROL_HANDLER"
     val WebSocketHandler               = "WEB_SOCKET_HANDLER"
+    val WebSocketFrameAggregator       = "WEB_SOCKET_FRAME_AGGREGATOR"
     val SSLHandler                     = "SSL_HANDLER"
     val HttpClientCodec                = "HTTP_CLIENT_CODEC"
     val HttpServerExpectContinue       = "HTTP_SERVER_EXPECT_CONTINUE"
@@ -48,8 +49,14 @@ package object netty {
     var ChunkedWriteHandler            = "CHUNKED_WRITE_HANDLER"
   }
 
+  /** Adds `asCharSeq` to [[zio.http.Body]]. */
   implicit class BodyExtensions(val body: Body) extends AnyVal {
 
+    /**
+     * Reads the whole body and returns a Netty `AsciiString` that wraps its
+     * bytes. Each byte becomes one character, so bytes outside ASCII do not
+     * decode as UTF-8: the UTF-8 bytes of `é` read as `Ã©`.
+     */
     final def asCharSeq(implicit trace: Trace): ZIO[Any, Throwable, CharSequence] =
       body match {
         case _ => body.asArray.map { buf => new AsciiString(buf, false) }

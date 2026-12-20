@@ -1,8 +1,7 @@
 // @ts-check
 // Note: type annotations allow type checking and IDEs autocompletion
 
-const lightCodeTheme = require('prism-react-renderer/themes/github');
-const darkCodeTheme = require('prism-react-renderer/themes/dracula');
+const codeTheme = require('./codeTheme');
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -249,7 +248,7 @@ const config = {
           },
           {
             type: 'doc',
-            docId: "reference/overview",
+            docId: "reference/index",
             position: 'left',
             label: 'Reference',
           },
@@ -265,6 +264,10 @@ const config = {
             position: 'left',
             label: 'Examples',
           },
+          // The Scaladoc is plain HTML copied into static/api by `sbt apiDocs`, outside the Docusaurus router:
+          // pathname:// makes it a full page load and keeps the broken link checker off it. The API pages copy this
+          // navbar (scripts/lib/api-theme.mjs, NAV_LINKS).
+          { to: 'pathname:///api/', label: 'API', position: 'left', target: '_self' },
 //          {to: '/blog', label: 'Blog', position: 'left'},
           {
             type: 'doc',
@@ -274,8 +277,15 @@ const config = {
           },
           {
             href: 'https://github.com/zio/zio-http',
-            label: 'GitHub',
             position: 'right',
+            className: 'header-github-link',
+            'aria-label': 'GitHub repository',
+          },
+          {
+            href: 'https://discord.gg/2ccFBr4',
+            position: 'right',
+            className: 'header-discord-link',
+            'aria-label': 'Join the ZIO Discord server',
           },
 
         ],
@@ -292,7 +302,7 @@ const config = {
               },
               {
                 label: 'Reference',
-                to: '/reference/overview',
+                to: '/reference/',
               },
               {
                 label: 'Guides',
@@ -301,6 +311,11 @@ const config = {
               {
                 label: 'Examples',
                 to: '/examples/hello-world',
+              },
+              {
+                label: 'API',
+                to: 'pathname:///api/',
+                target: '_self',
               },
             ],
           },
@@ -327,11 +342,13 @@ const config = {
             ],
           },
         ],
-        copyright: `Copyright © ${new Date().getFullYear()} ZIO Maintainers. Built with Docusaurus.`,
+        // Copyright, licence and credit on one line; the year is the build year.
+        copyright: `Copyright © ${new Date().getFullYear()} ZIO Maintainers · Licensed under the <a href="https://github.com/zio/zio-http/blob/main/LICENSE">Apache License 2.0</a> · Built with <a href="https://docusaurus.io/">Docusaurus</a>`,
       },
       prism: {
-        theme: lightCodeTheme,
-        darkTheme: darkCodeTheme,
+        // Code colors of the handoff palette (codeTheme.js).
+        theme: codeTheme.light,
+        darkTheme: codeTheme.dark,
         additionalLanguages: ['java', 'scala'],
       },
       docs: {

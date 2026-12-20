@@ -3,7 +3,13 @@ id: routes
 title: Routes
 ---
 
+import ThemedImage from '@theme/ThemedImage';
+
 `Routes` models a collection of routes, each of which is defined by a pattern and a handler. This data type can be thought of as modeling a routing table, which decides where to direct every endpoint in an API based on both method and path of the request.
+
+:::tip
+New to ZIO HTTP? The [Build Your First REST API](../../guides/build-your-first-rest-api/index.md) tutorial introduces `Routes` step by step, as part of a small books API.
+:::
 
 Let's see an example of a simple `Routes` that has two routes:
 
@@ -109,8 +115,11 @@ The only way to combine two routes collections is to concatenate them using the 
 val routes3 = routes1 ++ routes2
 ```
 
-If the routes have any overlap in their route patterns, then those on the left-side will take 
-precedence over those on the right-hand side.
+When more than one route matches a request, ZIO HTTP picks one by these rules:
+
+- A literal path segment, such as `"me"` in `Method.GET / "users" / "me"`, wins over a path parameter in the same position, such as `string("name")` in `Method.GET / "users" / string("name")`, whatever the order of the routes.
+- When two routes have the same pattern, the route added last, that is the one from the right-hand side of `++`, is used. ZIO HTTP logs a "Duplicate routes detected" warning on the first request.
+- When two path parameters can both match a segment, such as `int("id")` and `string("name")` for `/users/42`, the route added last is used, and no warning is logged.
 
 ## Transforming Routes
 
@@ -173,6 +182,16 @@ To learn more about middlewares, see the [Middleware](../aop/middleware.md) sect
 
 Like `ZIO` data type, we can handle errors in `Routes`. When we handle errors at the `Routes` level, we are handling errors that occur in any of the routes within the `Routes` data type.
 
+<ThemedImage
+  alt="A Handler[R, Err, Request, Response] leads to a question: is Err a Response? Yes, handled: the routes are Routes[Env, Response]. No, unhandled: handleError, handleErrorCause or sandbox turn them into Routes[Env, Nothing]. Both go to Server.serve(routes), which compiles. Notes: a defect (ZIO.die) is not part of Err; if nothing handles it, the route answers 500 and logs it. sandbox picks the status by exception class: IllegalArgumentException gives 400, most others 500. A Response in the error channel is sent as it is, and it is not logged."
+  sources={{
+    light: '/img/routes-error-handling-light.svg',
+    dark: '/img/routes-error-handling-dark.svg',
+  }}
+/>
+
+The error type of the handler decides whether `Server.serve` accepts the routes: a `Response` error is already handled, and any other error type must first become a `Response` through `Routes#handleError`, `Routes#handleErrorCause` or `Routes#sandbox`.
+
 The following methods are available for error handling:
 
 ```scala
@@ -195,10 +214,12 @@ trait Routes[-Env, +Err] {
 }
 ```
 
+For a step-by-step walkthrough that maps a sealed trait of domain errors to status codes, see [How to Map Domain Errors to HTTP Responses](../../guides/map-domain-errors-to-http-responses.md).
+
 ## Running an App
 
-ZIO HTTP server needs `Routes[Env, Response]` for running, so routes that have a `Response` as the error type.
-We can use `Server.serve()` method to bootstrap the server with an instance of `Routes[Env, Response]`.:
+`Server.serve` accepts routes whose error type is `Response` or `Nothing`, so every error must be handled before the routes can run, as the diagram in [Handling Errors in Routes](#handling-errors-in-routes) shows.
+We can use `Server.serve` to start the server with an instance of `Routes[Env, Response]`:
 
 ```scala mdoc:compile-only
 import zio._

@@ -3,9 +3,21 @@ id: endpoint
 title: Endpoint
 ---
 
+import ThemedImage from '@theme/ThemedImage';
+
 The `Endpoint` API in ZIO HTTP, is an alternative way to describe the endpoints but in a declarative way. It is a high-level API that allows us to describe the endpoints and their inputs, outputs, and how they should look. So we can think of it as a DSL for just describing the endpoints, and then we can implement them separately.
 
 Using `Endpoint` API enables us to generate OpenAPI documentation, and also to generate clients for the endpoints.
+
+<ThemedImage
+  alt="A left-to-right diagram. An OpenAPI spec file goes into an Endpoint description through EndpointGen.fromOpenAPI. From the Endpoint, four arrows lead to: a Server Route (Endpoint#implement); an OpenAPI doc with Swagger UI (OpenAPIGen.fromEndpoints, and SwaggerUI.routes for the page); a Typed client (EndpointExecutor); and a CLI app (HttpCliApp.fromEndpoints). Footnotes: url, urlRelative and urlFromRequest build links from the same description; SwaggerUI.routes serves the OpenAPI document and a Swagger UI page; the modules are zio-http, zio-http-cli and zio-http-gen."
+  sources={{
+    light: '/img/endpoint-hub-light.svg',
+    dark: '/img/endpoint-hub-dark.svg',
+  }}
+/>
+
+One `Endpoint` description can be read as a server route, an OpenAPI document with Swagger UI, a typed client, or a CLI app, and `EndpointGen.fromOpenAPI` runs the other way by generating Endpoint code from an OpenAPI spec.
 
 ## Overview
 
@@ -36,6 +48,16 @@ After defining the endpoint, we are ready to implement it. We can implement it u
 ```scala
 val booksRoute = endpoint.implement(query => BookRepo.find(query))
 ```
+
+<ThemedImage
+  alt="A top-down flowchart. A request arrives and matches the endpoint's RoutePattern. The route decodes the input: path, query, headers and body. If decoding fails, the client gets 400 Bad Request with a body that names the decode error. Otherwise the decoded Input goes to your handler, Input => ZIO[Env, Err, Output]. If the handler fails with Err, the error codec encodes an error response with the status from outError. If it succeeds with Output, the output codec encodes a success response with the status from out. Notes: every response picks its media type from Accept, and if none matches, the codec's first media type is used. A missing Authorization header, or one with another scheme, gives unauthorizedStatus (404 by default), not 400. Inputs joined with | are tried in order, and the next one is tried only when decoding fails."
+  sources={{
+    light: '/img/endpoint-request-flow-light.svg',
+    dark: '/img/endpoint-request-flow-dark.svg',
+  }}
+/>
+
+`implement` turns the endpoint into a route that decodes the request, runs your handler, and encodes its `Output` or `Err`; a request that fails to decode gets a 400 Bad Request without reaching the handler.
 
 We can also generate OpenAPI documentation for our endpoint using the `OpenAPIGen.fromEndpoints` constructor:
 
@@ -504,6 +526,8 @@ val endpoint: Endpoint[Int, (Int, Header.Authorization), AppError, Book, AuthTyp
 
 The `Endpoint#outErrors` method takes a list of `HttpCodec` that describes the error types and their corresponding status codes.
 
+For a step-by-step walkthrough that compares this approach with mapping errors on `Routes`, see [How to Map Domain Errors to HTTP Responses](../guides/map-domain-errors-to-http-responses.md).
+
 <details>
 <summary><b>Full Implementation Showcase</b></summary>
 
@@ -835,11 +859,14 @@ printSource("zio-http-example/src/main/scala/example/endpoint/BooksEndpointExamp
 ```
 </details>
 
+For a step-by-step walk from plain routes to endpoints, an OpenAPI document, Swagger UI and a typed client built from the same endpoints, see the tutorial [From Routes to Declarative Endpoints](../guides/from-routes-to-declarative-endpoints.md).
+
 ## Generating Endpoint from OpenAPI Spec
 
 With ZIO HTTP, we can generate endpoints from an OpenAPI specification. To do this, first, we need to add the following line to the `build.sbt` file:
 
 ```scala
+// Generators for ZIO HTTP types (test scope)
 libraryDependencies += "dev.zio" %% "zio-http-gen" % "@VERSION@"
 ```
 
@@ -850,6 +877,10 @@ import utils._
 
 printSource("zio-http-example/src/main/scala/example/endpoint/GenerateEndpointFromOpenAPIExample.scala")
 ```
+
+To run the generator from sbt on every compile, and then implement the generated endpoints as a server and call them as a client, see [How to Generate Server and Client Code from an OpenAPI Spec](../guides/generate-code-from-openapi.md).
+
+To generate endpoints from the services of a Protocol Buffers `.proto` file instead, see [How to Generate Endpoints from Protobuf Files](../guides/generate-endpoints-from-protobuf.md).
 
 ## Generating URLs from Endpoints
 
@@ -899,9 +930,12 @@ These helpers make it easier to build links (e.g. in HTML responses or hypermedi
 
 The ZIO CLI is a ZIO library that provides a way to build command-line applications using ZIO facilities. With ZIO HTTP, we can generate a ZIO CLI client from the `Endpoint` API.
 
+For a walkthrough from endpoints to a working client against a running server, including how the commands are named, see [How to Build a Command-Line Client from Your Endpoints](../guides/build-a-command-line-client.md).
+
 To do this, first, we need to add the following line to the `build.sbt` file:
 
 ```scala
+// ZIO HTTP command-line tools
 libraryDependencies += "dev.zio" %% "zio-http-cli" % "@VERSION@"
 ```
 

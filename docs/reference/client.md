@@ -3,6 +3,8 @@ id: client
 title: Client
 ---
 
+import ThemedImage from '@theme/ThemedImage';
+
 `ZClient` is an HTTP client that enables us to make HTTP requests and handle responses in a purely functional manner. ZClient leverages the ZIO library's capabilities to provide a high-performance, asynchronous, and type-safe HTTP client solution.
 
 ## Key Features
@@ -25,8 +27,18 @@ title: Client
 
 We can think of a `ZClient` as a function that takes a `Request` and returns a `ZIO` effect that calls the server with the given request and returns the response that the server sends back.
 Requests can be executed in 2 modes:
-- `batched`: The entire body of the request is materialized in memory, and the connection lifecycle is managed automatically by the client.
-- `streaming`: The body of the request _might be_ streaming, and the connection lifecycle is managed through the `Scope` in the effect's environment.
+- `batched`: The entire body of the response is materialized in memory, and the connection lifecycle is managed automatically by the client.
+- `streaming`: The body of the response _might be_ streaming, and the connection lifecycle is managed through the `Scope` in the effect's environment.
+
+<ThemedImage
+  alt="Two rows of three boxes. Streaming row: the call returns the Response as soon as the headers arrive, with the body still open; your code reads the body inside the Scope; when the body ends, the connection goes back to the pool. Batched row: the client reads the whole body; the Scope closes and the connection goes back to the pool; then the call returns the full body. Footnotes: a Scope closed before the last chunk interrupts the connection and removes it from the pool; only keep-alive responses go back to the pool, while WebSockets and non-keep-alive responses are removed; batched closes the Scope itself."
+  sources={{
+    light: '/img/client-streaming-batched-light.svg',
+    dark: '/img/client-streaming-batched-dark.svg',
+  }}
+/>
+
+Streaming returns the Response as soon as its headers arrive and keeps the connection until the body ends; batched reads the whole body first, so the connection is back in the pool before the call returns.
 
 The `Client`'s companion object contains methods that reflect the 2 modes of request execution:
 
@@ -54,7 +66,7 @@ val good =
       .streaming(Request.get("http://jsonplaceholder.typicode.com/todos"))
       .flatMap(_.body.asString)
   }.flatMap(???)
-  
+
 // BAD: The server might be streaming the response body, and we've forcefully closed the connection before it finishes
 val bad1 =
   ZIO.scoped {
@@ -107,8 +119,8 @@ val good =
 ```
 
 ::: warning
-The `batched` methods will materialize the entire body of the request to memory.
-Use this only when you don't need to stream the request body!
+The `batched` methods will materialize the entire body of the response to memory.
+Use this only when you don't need to stream the response body!
 :::
 
 We can similarly use the `batched` method on an instance of `Client` to return a new instance where all the methods will be executed in the `batched` mode. Below is a realistic example showcasing the usage of the `batched` client:
@@ -217,6 +229,27 @@ object WebSocketSimpleClient extends ZIOAppDefault {
 ```
 
 In the above example, we defined a WebSocket client that connects to a mirror server and sends and receives messages. When the connection is established, it receives the `UserEvent.HandshakeComplete` event and then it sends a "foo" message to the server. Consequently, the server sends a "foo" message, and the client responds with a "bar" message. Finally, the server sends a "bar" message, and the client closes the connection.
+
+Instead of passing a `WebSocketApp`, which runs in a separate fiber, we can also obtain the `WebSocketChannel` of the connection with `Client#socketChannel` and use it directly. The connection stays open until either side closes it or the scope is closed:
+
+```scala mdoc:compile-only
+import zio._
+import zio.http._
+import zio.http.ChannelEvent._
+
+val reply: ZIO[Client, Throwable, WebSocketChannelEvent] =
+  ZIO.scoped {
+    for {
+      url     <- ZIO.fromEither(URL.decode("ws://ws.vi-server.org/mirror"))
+      channel <- ZIO.serviceWithZIO[Client](_.url(url).socketChannel)
+      _       <- channel.send(Read(WebSocketFrame.text("foo")))
+      reply   <- channel.receive.repeatUntil {
+        case Read(WebSocketFrame.Text(_)) => true
+        case _                            => false
+      }
+    } yield reply
+  }
+```
 
 ## Configuring Headers
 
@@ -662,9 +695,36 @@ Here are some of the above configuration options in more detail:
 
 ### Configuring SSL
 
-The default SSL configuration of `ZClient.Config.default` is `None`. To enable and configure SSL for the client, we can use the `ZClient.Config#ssl` method. This method takes a config of type `ClientSSLConfig` which supports different SSL configurations such as `Default`, `FromCertFile`, `FromCertResource`, `FromTrustStoreFile`, and `FromTrustStoreResource.
+The default SSL configuration of `ZClient.Config.default` is `None`. To enable and configure SSL for the client, use the `ZClient.Config#ssl` method with one of the following `ClientSSLConfig` variants:
 
-Let's see an example of how to configure SSL for the client:
+- `Default` disables server certificate verification.
+- `FromSystemTrustStore` validates server certificates against the JVM's default trust store.
+- `FromCertFile`, `FromCertResource`, and `FromCertBytes` trust a custom PEM certificate.
+- `FromTrustStoreFile` and `FromTrustStoreResource` use a custom trust store.
+- `FromClientAndServerCert` combines server verification with a client certificate for mutual TLS.
+
+The byte-based variants are programmatic-only and are not available through the corresponding ZIO Config decoders.
+
+For example, a client can use the JVM's standard trusted certificate authorities:
+
+```scala mdoc:compile-only
+import zio.http._
+
+val config =
+  ZClient.Config.default.ssl(ClientSSLConfig.FromSystemTrustStore)
+```
+
+When loading `ZClient.Config` through ZIO Config, select the same mode with:
+
+```hocon
+ssl {
+  type = "FromSystemTrustStore"
+}
+```
+
+For mutual TLS, use `FromSystemTrustStore` as the server certificate configuration in `FromClientAndServerCert` to retain JVM system trust while supplying a client certificate.
+
+Let's see another example of how to configure SSL for the client:
 
 ```scala mdoc:passthrough
 import utils._
@@ -706,6 +766,8 @@ import utils._
 
 printSource("zio-http-example/src/main/scala/example/ClientWithConnectionPooling.scala")
 ```
+
+For a step-by-step walkthrough that combines request logging, per-request timeouts, retries with a `Schedule` and a sized connection pool in one client, see [How to Call Other Services Reliably with the Client](../guides/call-other-services-reliably.md).
 
 ### Enabling Response Decompression
 

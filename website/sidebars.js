@@ -18,6 +18,7 @@ const sidebars = {
   faq: ["faq"],
 
   reference: [
+    "reference/index",
     "reference/overview",
     "reference/server",
     "reference/client",
@@ -236,8 +237,50 @@ const sidebars = {
     },
   ],
   guides: [
+    {
+      type: "category",
+      collapsed: false,
+      label: "Tutorials",
+      link: {
+        type: "generated-index",
+        description:
+          "Step-by-step learning paths for newcomers to ZIO HTTP.",
+      },
+      items: [
+        {
+          type: "category",
+          label: "Build Your First REST API",
+          link: { type: "doc", id: "guides/build-your-first-rest-api/index" },
+          items: [
+            "guides/build-your-first-rest-api/first-route",
+            "guides/build-your-first-rest-api/path-and-query-parameters",
+            "guides/build-your-first-rest-api/json-bodies",
+            "guides/build-your-first-rest-api/books-service",
+            "guides/build-your-first-rest-api/error-responses",
+            "guides/build-your-first-rest-api/first-test",
+            "guides/build-your-first-rest-api/store-books-in-a-database",
+          ],
+        },
+        "guides/from-routes-to-declarative-endpoints",
+      ],
+    },
     "guides/integration-with-zio-config",
     "guides/testing-http-apps",
+    "guides/map-domain-errors-to-http-responses",
+    "guides/expose-prometheus-metrics",
+    "guides/log-http-requests",
+    "guides/push-live-updates-to-the-browser",
+    "guides/package-and-deploy-a-server",
+    "guides/talk-stomp-over-websocket",
+    "guides/generate-code-from-openapi",
+    "guides/generate-endpoints-from-smithy",
+    "guides/call-other-services-reliably",
+    "guides/build-htmx-pages",
+    "guides/generate-endpoints-from-protobuf",
+    "guides/call-an-api-from-scala-js",
+    "guides/upload-and-download-large-files",
+    "guides/serve-static-files-with-caching-headers",
+    "guides/build-a-command-line-client",
     {
        type: "category",
        collapsed: false,

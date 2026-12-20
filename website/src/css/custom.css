@@ -26,33 +26,122 @@
  * work well for content-centric websites.
  */
 
-/* You can override the default Infima variables here. */
-:root {
-  --ifm-color-primary: #81c784;
-  --ifm-color-primary-dark: #7cb876;
-  --ifm-color-primary-darker: #76b068;
-  --ifm-color-primary-darkest: #6ba85a;
-  --ifm-color-primary-light: #8dd48f;
-  --ifm-color-primary-lighter: #98dfa0;
-  --ifm-color-primary-lightest: #a5d6a7;
+/* Palette from the ZIO HTTP handoff (theme-tokens.css): mint accent, navy dark
+   mode, white light mode. The --zh-* tokens are the source of truth and feed
+   Infima's variables, so the homepage, navbar, footer and docs share them. The
+   selectors are more specific than Infima's own `:root` and
+   `html[data-theme='dark']` blocks (the build merges equal selectors, which
+   would let the light block below win); the dark one is the most specific. */
+html:root {
+  --zh-bg: #ffffff;
+  --zh-bg-deep: #f3f5f8;
+  --zh-surface: #f5f7fa;
+  --zh-surface-2: #eef1f5;
+  --zh-accent-tint: #e3f3ea;
+  --zh-divider: #e9ecf1;
+  --zh-border: #e3e6ec;
+  --zh-border-strong: #c9ced8;
+  --zh-border-accent: #a7dcc2;
+  --zh-text: #0b1020;
+  --zh-text-2: #3a4254;
+  --zh-text-3: #5a6376;
+  --zh-accent: #0b7a50; /* deep mint, 5.4:1 on white */
+  --zh-accent-hover: #096843;
+  --zh-on-accent: #ffffff;
+  --zh-glow: rgba(11, 122, 80, 0.12);
+  --zh-shadow: rgba(16, 24, 40, 0.14);
+
+  --ifm-color-primary: #0b7a50;
+  --ifm-color-primary-dark: #0a6f49;
+  --ifm-color-primary-darker: #096843;
+  --ifm-color-primary-darkest: #07553a;
+  --ifm-color-primary-light: #0d8558;
+  --ifm-color-primary-lighter: #0e8c5c;
+  --ifm-color-primary-lightest: #10a46d;
+  --ifm-color-success: #0b7a50;
+  --ifm-color-success-dark: #0a6f49;
+  --ifm-color-success-darker: #096843;
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
   --ifm-font-family-base: 'Inter Variable', system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ifm-font-family-monospace: 'JetBrains Mono Variable', ui-monospace,
     SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ifm-background-color: var(--zh-bg);
+  --ifm-background-surface-color: var(--zh-surface);
+  --ifm-font-color-base: var(--zh-text);
+  --ifm-heading-color: var(--zh-text);
+  --ifm-navbar-background-color: var(--zh-surface);
+  --ifm-card-background-color: var(--zh-surface);
+  --ifm-footer-background-color: var(--zh-bg-deep);
+  --ifm-color-emphasis-100: #f5f7fa;
+  --ifm-color-emphasis-200: #e9ecf1;
+  --ifm-color-emphasis-300: #e3e6ec;
+  --ifm-color-emphasis-400: #c9ced8;
+  --ifm-color-emphasis-500: #8a93a8;
+  --ifm-color-emphasis-600: #5a6376;
+  --ifm-color-emphasis-700: #3a4254;
+  --ifm-color-emphasis-800: #0b1020;
+  --ifm-color-emphasis-900: #0b1020;
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
-[data-theme='dark'] {
-  --ifm-color-primary: #81c784;
-  --ifm-color-primary-dark: #7cb876;
-  --ifm-color-primary-darker: #76b068;
-  --ifm-color-primary-darkest: #6ba85a;
-  --ifm-color-primary-light: #8dd48f;
-  --ifm-color-primary-lighter: #98dfa0;
-  --ifm-color-primary-lightest: #a5d6a7;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+html[data-theme='dark']:root {
+  --zh-bg: #06080f;
+  --zh-bg-deep: #03050a;
+  --zh-surface: #0b1020;
+  --zh-surface-2: #080b16;
+  --zh-accent-tint: #141b2e;
+  --zh-divider: #141a2a;
+  --zh-border: #1c2337;
+  --zh-border-strong: #2a3348;
+  --zh-border-accent: #1e4a38;
+  --zh-text: #e8eaf0;
+  --zh-text-2: #c6ccda;
+  --zh-text-3: #8a93a8;
+  --zh-accent: #3ddc97; /* mint, 11.3:1 on #06080f */
+  --zh-accent-hover: #6be8b0;
+  --zh-on-accent: #0b1020;
+  --zh-glow: rgba(61, 220, 151, 0.18);
+  --zh-shadow: rgba(0, 0, 0, 0.8);
+
+  --ifm-color-primary: #3ddc97;
+  --ifm-color-primary-dark: #2bd38b;
+  --ifm-color-primary-darker: #25c982;
+  --ifm-color-primary-darkest: #1ea46a;
+  --ifm-color-primary-light: #52e3a5;
+  --ifm-color-primary-lighter: #6be8b0;
+  --ifm-color-primary-lightest: #8df0c3;
+  --ifm-color-success: #3ddc97;
+  --ifm-color-success-dark: #2bd38b;
+  --ifm-color-success-darker: #25c982;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.06);
+
+  --ifm-color-emphasis-100: #0b1020;
+  --ifm-color-emphasis-200: #141a2a;
+  --ifm-color-emphasis-300: #1c2337;
+  --ifm-color-emphasis-400: #2a3348;
+  --ifm-color-emphasis-500: #5a6376;
+  --ifm-color-emphasis-600: #8a93a8;
+  --ifm-color-emphasis-700: #c6ccda;
+  --ifm-color-emphasis-800: #e8eaf0;
+  --ifm-color-emphasis-900: #e8eaf0;
+}
+
+.button--primary:not(.button--outline) {
+  --ifm-button-color: var(--zh-on-accent);
+}
+
+.button--outline.button--primary:hover,
+.button--outline.button--primary:active {
+  color: var(--zh-on-accent);
+}
+
+.footer--dark {
+  --ifm-footer-background-color: var(--zh-bg-deep);
+  --ifm-footer-color: var(--zh-text-2);
+  --ifm-footer-title-color: var(--zh-text);
+  --ifm-footer-link-color: var(--zh-text-2);
 }
 
 @media (min-width: 1200px) {
@@ -126,8 +215,8 @@ html.homepage-snap .fp-section {
 
 /* ── Section system + modern card primitives ─────────────────────────── */
 :root {
-  --gradient-brand: linear-gradient(90deg, #81c784, #26a69a);
-  --brand-shadow: rgba(129, 199, 132, 0.18);
+  --gradient-brand: linear-gradient(90deg, var(--zh-accent), var(--zh-accent-hover));
+  --brand-shadow: var(--zh-glow);
 }
 
 .section-modern {
@@ -162,8 +251,8 @@ html.homepage-snap .fp-section {
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #2e7d32;
-  background: rgba(129, 199, 132, 0.16);
+  color: var(--zh-accent);
+  background: color-mix(in srgb, var(--zh-accent) 16%, transparent);
   padding: 0.28rem 0.85rem;
   border-radius: 999px;
 }
@@ -183,28 +272,18 @@ html.homepage-snap .fp-section {
   margin: 0.85rem auto 0;
 }
 
-/* Theme-aware modern card: solid in light, glass in dark. */
+/* Modern card: the palette's surface and border in both modes. */
 .card-modern {
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  /* Light theme: solid card so it reads on the light section surface. */
-  background: var(--ifm-card-background-color, #fff);
-  border: 1px solid var(--ifm-color-emphasis-200);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  background: var(--zh-surface);
+  border: 1px solid var(--zh-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--zh-shadow) 25%, transparent);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
     border-color 0.2s ease;
-}
-
-/* Dark theme: glass surface. Opaque fallback declared before backdrop-filter. */
-[data-theme='dark'] .card-modern {
-  background: rgba(30, 32, 48, 0.6);
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .card-modern::before {
@@ -223,7 +302,7 @@ html.homepage-snap .fp-section {
   .card-modern:hover {
     transform: translateY(-4px);
     box-shadow: 0 14px 30px var(--brand-shadow);
-    border-color: rgba(129, 199, 132, 0.4);
+    border-color: color-mix(in srgb, var(--zh-accent) 40%, transparent);
   }
   .card-modern:hover::before {
     opacity: 1;
@@ -232,7 +311,7 @@ html.homepage-snap .fp-section {
 
 @media (prefers-reduced-motion: reduce) {
   .card-modern:hover {
-    border-color: rgba(129, 199, 132, 0.4);
+    border-color: color-mix(in srgb, var(--zh-accent) 40%, transparent);
   }
 }
 
@@ -261,32 +340,20 @@ html.homepage-snap .fp-section {
 }
 
 
-/* ── Ambient: single static page-wide wash (homepage main) ────────────── */
-/* One subtle green→teal gradient on the homepage <main>. It scrolls with the
-   content (not fixed, so it never swims relative to sections) and is a single
-   continuous fade (no per-section color seams). No orbs, no motion, no JS. */
-html.homepage-snap main {
-  background: linear-gradient(
-    180deg,
-    rgba(129, 199, 132, 0.06),
-    rgba(38, 166, 154, 0.035) 45%,
-    transparent 90%
-  );
+/* Code blocks site-wide (docs and homepage) share one panel: the surface, a
+   hairline border, rounded corners and a title bar on the second surface. Token
+   colors come from codeTheme.js (light and dark). */
+.theme-code-block {
+  border: 1px solid var(--zh-border);
+  border-radius: 8px;
+  box-shadow: none;
 }
 
-html[data-theme='dark'].homepage-snap main {
-  background: linear-gradient(
-    180deg,
-    rgba(129, 199, 132, 0.1),
-    rgba(38, 166, 154, 0.06) 45%,
-    transparent 90%
-  );
+.theme-code-block [class*='codeBlockTitle'] {
+  border-bottom: 1px solid var(--zh-border);
+  background-color: var(--zh-surface-2) !important;
+  color: var(--zh-text-3);
 }
-
-
-
-
-
 
 /* No italics in any code block site-wide (Prism themes italicize comments and
    some keywords); applies to docs pages too, not just the homepage panel. */
@@ -302,7 +369,7 @@ html[data-theme='dark'].homepage-snap main {
 /* !important: @docsearch/css declares these on :root too and loads AFTER this
    file, so without it the DocSearch modal keeps its default blue accent. */
 :root {
-  --docsearch-primary-color: #2e7d32 !important;
+  --docsearch-primary-color: var(--zh-accent) !important;
   --docsearch-text-color: var(--ifm-font-color-base) !important;
   --docsearch-muted-color: var(--ifm-color-emphasis-600) !important;
   --docsearch-container-background: rgba(10, 12, 16, 0.55) !important;
@@ -316,7 +383,7 @@ html[data-theme='dark'].homepage-snap main {
 }
 
 [data-theme='dark'] {
-  --docsearch-primary-color: #4caf50 !important;
+  --docsearch-primary-color: var(--zh-accent) !important;
   --docsearch-modal-background: var(--ifm-background-surface-color) !important;
   --docsearch-searchbox-background: var(--ifm-background-color) !important;
   --docsearch-searchbox-focus-background: var(--ifm-background-surface-color) !important;
@@ -338,14 +405,14 @@ html[data-theme='dark'].homepage-snap main {
    page (.search-result-match) and the DocSearch modal (mark). */
 .search-result-match,
 .DocSearch-Hit mark {
-  background-color: rgba(129, 199, 132, 0.28) !important;
+  background-color: color-mix(in srgb, var(--zh-accent) 28%, transparent) !important;
   color: inherit !important;
   padding: 0 0.15em;
   border-radius: 3px;
 }
 [data-theme='dark'] .search-result-match,
 [data-theme='dark'] .DocSearch-Hit mark {
-  background-color: rgba(129, 199, 132, 0.34) !important;
+  background-color: color-mix(in srgb, var(--zh-accent) 34%, transparent) !important;
 }
 
 /* DocSearch v4 hardcodes #003dff for the active row, icons, and magnifier
@@ -359,13 +426,13 @@ html[data-theme='dark'].homepage-snap main {
   color: var(--docsearch-primary-color) !important;
 }
 .DocSearch-Hit[aria-selected='true'] a {
-  background-color: rgba(129, 199, 132, 0.2) !important;
+  background-color: color-mix(in srgb, var(--zh-accent) 20%, transparent) !important;
 }
 
 /* Remaining DocSearch v4 hardcoded blues: the magnifier label, the "Clear the
    query" button, and the hover/active hit tint. (The Algolia logo stays.) */
 :root {
-  --docsearch-hit-highlight-color: rgba(129, 199, 132, 0.2) !important;
+  --docsearch-hit-highlight-color: color-mix(in srgb, var(--zh-accent) 20%, transparent) !important;
 }
 .DocSearch-MagnifierLabel,
 .DocSearch-Clear {
@@ -378,13 +445,13 @@ html[data-theme='dark'].homepage-snap main {
 /* Keycaps: navbar "Ctrl K" button + modal footer hints (Navigate/Select/Close)
    default to indigo; tint them brand-green to match. */
 :root {
-  --docsearch-key-background: rgba(129, 199, 132, 0.16) !important;
-  --docsearch-key-color: #2e7d32 !important;
+  --docsearch-key-background: color-mix(in srgb, var(--zh-accent) 16%, transparent) !important;
+  --docsearch-key-color: var(--zh-accent) !important;
   --docsearch-key-shadow: none !important;
   --docsearch-key-pressed-shadow: none !important;
 }
 [data-theme='dark'] {
-  --docsearch-key-color: #a5d6a7 !important;
+  --docsearch-key-color: var(--zh-accent) !important;
 }
 .DocSearch-Commands-Key,
 .DocSearch-Button-Key {
@@ -394,7 +461,7 @@ html[data-theme='dark'].homepage-snap main {
 /* Modal footer hints: keycap bg still #f5f5fa, arrow SVGs are black-filled,
    and the command labels are indigo — bring them onto the theme. */
 .DocSearch-Commands-Key {
-  background: rgba(129, 199, 132, 0.16) !important;
+  background: color-mix(in srgb, var(--zh-accent) 16%, transparent) !important;
   box-shadow: none !important;
 }
 .DocSearch-Commands-Key svg,
@@ -422,4 +489,431 @@ html[data-theme='dark'].homepage-snap main {
 .DocSearch-Logo svg rect,
 .DocSearch-Logo svg polygon {
   fill: var(--docsearch-primary-color) !important;
+}
+
+/* GitHub and Discord icons in the navbar, as on zio.dev and effect.website. The items have no label, so Docusaurus adds no external-link arrow. */
+.header-github-link:hover { opacity: 0.6; }
+
+.header-github-link::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  display: flex;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E")
+    no-repeat;
+}
+
+[data-theme='dark'] .header-github-link::before {
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='white' d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E")
+    no-repeat;
+}
+
+/* The mobile menu is a list of labelled rows, so the icon row gets its word there (the desktop navbar stays icon only). */
+.navbar-sidebar .header-github-link { display: flex; align-items: center; gap: 0.5rem; }
+.navbar-sidebar .header-github-link::after { content: 'GitHub'; }
+
+/* Discord icon beside the GitHub one, as on effect.website. Same pattern: icon only, with the mobile menu row labelled. */
+.header-discord-link:hover { opacity: 0.6; }
+
+.header-discord-link::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  display: flex;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z'/%3E%3C/svg%3E")
+    no-repeat;
+}
+
+[data-theme='dark'] .header-discord-link::before {
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='white' d='M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z'/%3E%3C/svg%3E")
+    no-repeat;
+}
+
+.navbar-sidebar .header-discord-link { display: flex; align-items: center; gap: 0.5rem; }
+.navbar-sidebar .header-discord-link::after { content: 'Discord'; }
+
+/* DocSearch muted text and button/keycap borders on the palette. */
+:root {
+  --docsearch-muted-color: var(--zh-text-3) !important;
+}
+
+.DocSearch-Button {
+  border: 1px solid var(--zh-border) !important;
+}
+
+.DocSearch-Button-Key,
+.DocSearch-Commands-Key {
+  border: 1px solid var(--zh-border-strong) !important;
+}
+
+/* Docusaurus hard-codes its "copied" check mark green; use the accent. */
+[class*='copyButtonSuccessIcon'] {
+  color: var(--zh-accent) !important;
+}
+
+.DocSearch-Button-Placeholder {
+  color: var(--zh-text-3) !important;
+}
+
+/* ── ByteBrain chat assistant ───────────────────────────────────────────────
+   The widget's Tailwind build ships utilities with `!important`, and for
+   important declarations an earlier cascade layer wins, so plain unlayered
+   rules lose. The components layer (declared before utilities) is where these
+   overrides take effect. Everything is scoped under .zh-chat (see
+   src/theme/Footer) and uses only the --zh-* tokens, which already switch
+   between light and dark, so no per-theme duplicates are needed. */
+@layer components {
+  .zh-chat {
+    font-family: var(--ifm-font-family-base);
+    /* The open window stops below the sticky navbar instead of under it
+       (the widget caps it at 100dvh minus this offset). No announcement bar
+       on this site, so no phone-width adjustment is needed. */
+    --bytebrain-offset-top: var(--ifm-navbar-height);
+    /* Inline code: a 15% tint of the site's primary colour on each bubble
+       (the widget default is neutral grey, its blue was the old look). The
+       primary colour switches with the theme, so one rule covers light and
+       dark; the text keeps the bubble's colour (inherit). */
+    --bytebrain-code-bg: color-mix(in srgb, var(--ifm-color-primary) 15%, var(--zh-surface-2));
+    --bytebrain-user-code-bg: color-mix(in srgb, var(--ifm-color-primary) 15%, var(--zh-accent-tint));
+  }
+
+  /* Launcher: round mint button pinned bottom-right. The label stays in the
+     DOM for screen readers; the glyph is drawn by ::before. */
+  .zh-chat button.fixed.bg-orange-400 {
+    position: fixed !important;
+    background: var(--zh-accent) !important;
+    color: transparent !important;
+    width: 3.5rem !important;
+    height: 3.5rem !important;
+    min-width: 3.5rem !important;
+    padding: 0 !important;
+    margin: 0 1.25rem 1.25rem 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    text-indent: -9999px !important;
+    overflow: hidden !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 8px 24px var(--zh-shadow) !important;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease !important;
+  }
+
+  .zh-chat button.fixed.bg-orange-400::before {
+    content: '';
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+    text-indent: 0 !important;
+    background-color: var(--zh-on-accent) !important;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8l-6 5V4a2 2 0 0 1 2-2z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8l-6 5V4a2 2 0 0 1 2-2z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .zh-chat button.fixed.bg-orange-400:hover,
+  .zh-chat button.fixed.bg-orange-400:focus-visible {
+    background: var(--zh-accent-hover) !important;
+    transform: scale(1.06) !important;
+    box-shadow: 0 0 0 4px var(--zh-glow), 0 12px 30px var(--zh-shadow) !important;
+  }
+
+  .zh-chat button.fixed.bg-orange-400:focus-visible {
+    outline: 2px solid var(--zh-accent) !important;
+    outline-offset: 3px !important;
+  }
+
+  /* Window: the same surface, border and radius language as the homepage cards. */
+  .zh-chat .rounded-md.bg-gray-100 {
+    position: relative !important;
+    overflow: hidden !important;
+    background: var(--zh-surface) !important;
+    border: 1px solid var(--zh-border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 18px 50px var(--zh-shadow) !important;
+    color: var(--zh-text) !important;
+  }
+
+  .zh-chat .rounded-md.bg-gray-100::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--zh-accent);
+  }
+
+  /* Maximized window: full height, over the navbar, as on zio.dev. The widget
+     0.0.13 no longer uses the Tailwind `block` class on the container, so the
+     selector targets `.bytebrain-maximized` directly. The navbar is z-index 200
+     (Infima fixed), so 1000 keeps the window above it. */
+  .zh-chat #container.bytebrain-maximized {
+    top: 0 !important;
+    z-index: 1000;
+  }
+
+  .zh-chat h1 {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em !important;
+    margin-bottom: 1rem !important;
+    color: var(--zh-text) !important;
+  }
+
+  /* Bot bubble: built from a header (bg-blue-600) and body parts (bg-blue-500).
+     Give both one neutral surface with a continuous accent stripe. */
+  .zh-chat .bg-blue-600,
+  .zh-chat .bg-blue-500 {
+    background: var(--zh-surface-2) !important;
+    color: var(--zh-text) !important;
+    border-left: 3px solid var(--zh-accent) !important;
+  }
+
+  .zh-chat .bg-blue-600 *:not(a),
+  .zh-chat .bg-blue-500 *:not(a) {
+    color: var(--zh-text) !important;
+  }
+
+  .zh-chat .bg-blue-600 a,
+  .zh-chat .bg-blue-500 a {
+    color: var(--zh-accent) !important;
+  }
+
+  .zh-chat .bg-blue-600 a:hover,
+  .zh-chat .bg-blue-500 a:hover {
+    color: var(--zh-accent-hover) !important;
+  }
+
+  /* User bubble: mint tint with an accent border. */
+  .zh-chat .bg-gray-300 {
+    background: var(--zh-accent-tint) !important;
+    border: 1px solid var(--zh-border-accent) !important;
+  }
+
+  .zh-chat .bg-gray-300,
+  .zh-chat .text-gray-600,
+  .zh-chat .bg-gray-300 * {
+    color: var(--zh-text) !important;
+  }
+
+  /* Send button. */
+  .zh-chat .bg-black {
+    background: var(--zh-accent) !important;
+    color: var(--zh-on-accent) !important;
+    border-radius: 999px !important;
+  }
+
+  .zh-chat .bg-black:hover {
+    background: var(--zh-accent-hover) !important;
+  }
+
+  /* Open animation: the widget toggles #container between hidden and block. */
+  @keyframes zh-chat-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .zh-chat #container.block {
+    transform-origin: bottom right;
+    animation: zh-chat-in 0.22s ease-out;
+  }
+
+  /* Keep wheel/touch scrolling inside the chat (also set by the widget itself). */
+  .zh-chat #container,
+  .zh-chat #scroller {
+    overscroll-behavior: contain;
+  }
+
+  /* "Ask ..." button on selected text. The widget sets its own Tailwind font
+     stack on this button, so it would ignore the site font; use the site's. */
+  .zh-chat #bytebrain-ask-button {
+    font-family: var(--ifm-font-family-base) !important;
+  }
+
+  /* overscroll-behavior only acts on scroll containers; the window never
+     overflows (it is capped at the viewport height), so this just makes it one. */
+  .zh-chat #container {
+    overflow-y: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .zh-chat button.fixed.bg-orange-400 {
+      transition: none !important;
+    }
+    .zh-chat button.fixed.bg-orange-400:hover,
+    .zh-chat button.fixed.bg-orange-400:focus-visible {
+      transform: none !important;
+    }
+    .zh-chat #container.block {
+      animation: none;
+    }
+  }
+}
+
+/* ── Category index pages: the index list ─────────────────────────────────
+   Rendered by src/theme/DocCategoryGeneratedIndexPage (sidebar categories
+   with `type: "generated-index"`). Title and lead on the left, numbered rows
+   on the right; full descriptions wrap (no ellipsis). Colours come from the
+   --zh-* tokens, so light and dark follow the site palette. */
+.zh-index__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  column-gap: 2.5rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+.zh-index__title {
+  --ifm-h1-font-size: 2.75rem;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.zh-index__title::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  height: 3px;
+  margin-top: 1.25rem;
+  border-radius: 2px;
+  background: var(--gradient-brand);
+}
+
+.zh-index__lead {
+  margin: 1.25rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: var(--zh-text-2);
+}
+
+.zh-index__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--zh-border);
+}
+
+.zh-index__row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 1.5rem 1rem;
+  border-bottom: 1px solid var(--zh-border);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.zh-index__row:hover,
+.zh-index__row:focus-visible {
+  color: inherit;
+  text-decoration: none;
+  background: var(--zh-surface);
+}
+
+.zh-index__row:focus-visible {
+  outline: 2px solid var(--zh-accent);
+  outline-offset: 2px;
+}
+
+.zh-index__num {
+  padding-top: 0.3rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--zh-accent);
+}
+
+.zh-index__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.zh-index__name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--zh-text);
+}
+
+.zh-index__desc {
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--zh-text-2);
+}
+
+.zh-index__arrow {
+  padding-top: 0.2rem;
+  font-size: 1.25rem;
+  color: var(--zh-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zh-index__row {
+    transition: background-color 0.2s ease;
+  }
+  .zh-index__arrow {
+    transition: transform 0.2s ease;
+  }
+  .zh-index__row:hover .zh-index__arrow {
+    transform: translateX(4px);
+  }
+}
+
+@media screen and (max-width: 996px) {
+  .zh-index__layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2rem;
+  }
+  .zh-index__name {
+    font-size: 1.1875rem;
+  }
+  .zh-index__arrow {
+    display: none;
+  }
+}
+
+/* ── Category index pages: no sidebar ─────────────────────────────────────
+   The generated index (src/theme/DocCategoryGeneratedIndexPage) sets the
+   `zh-index-page` class on <html>. Its index lists the category, so the
+   sidebar is not shown there, and the content takes the full width. */
+html.zh-index-page .theme-doc-sidebar-container {
+  display: none;
+}
+
+html.zh-index-page [class*='docMainContainer'] {
+  max-width: 100%;
+}
+
+/* Index pages without a sidebar: the doc column fills the container, so the
+   content is centred like the category index pages. Without this the column
+   keeps the width it had beside the sidebar and sits on the left. */
+/* Docusaurus caps this column at 75% with !important, so match it. */
+html.zh-index-page [class*='docItemCol'] {
+  flex: 0 0 100%;
+  max-width: 100% !important;
+}
+
+/* Index pages without a sidebar: a comfortable reading width, centred, instead
+   of the full width of the page. */
+/* !important: Infima's breakpoint rules for .container use it too. */
+html.zh-index-page .container {
+  max-width: 60rem !important;
 }
